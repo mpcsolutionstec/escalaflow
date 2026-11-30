@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { Cloud, LogOut, Mail, X } from 'lucide-react'
-import { requestMagicLink, supabase } from '../lib/supabase'
+import { loadScenarios, requestMagicLink, supabase } from '../lib/supabase'
 import { useSimulationStore } from '../store/useSimulationStore'
+import type { SavedScenario } from '../store/useSimulationStore'
+import type { Rules, SimulationResult } from '../engine/types'
 
 export function CloudAccount() {
   const [user, setUser] = useState<User | null>(null)
@@ -17,6 +19,13 @@ export function CloudAccount() {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null))
     return () => data.subscription.unsubscribe()
   }, [])
+  useEffect(() => {
+    if (!user || !supabase) return
+    void loadScenarios().then(rows => {
+      const scenarios: SavedScenario[] = rows.map(row => ({ id: row.id, name: row.name, model: row.model, rules: row.configuration as Rules, result: row.results as SimulationResult }))
+      useSimulationStore.getState().mergeSaved(scenarios)
+    }).catch(() => undefined)
+  }, [user])
   const sendLink = async (event: FormEvent) => {
     event.preventDefault(); setMessage('Enviando link de acesso…')
     try { await requestMagicLink(email); setMessage('Link enviado. Confira sua caixa de entrada para entrar.'); setEmail('') }

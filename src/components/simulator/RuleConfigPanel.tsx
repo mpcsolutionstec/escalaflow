@@ -16,6 +16,7 @@ export function RuleConfigPanel() {
     <div className="rule-fields">
       <label><span><Clock3 size={14} /> Carga horária semanal</span><div className="field-with-unit"><input type="number" min={12} max={60} value={rules.weeklyHours} onChange={e => setRules({ weeklyHours: Number(e.target.value) })} /><small>horas</small></div></label>
       <label><span>Absenteísmo previsto</span><div className="field-with-unit"><input type="number" min={0} max={50} step={0.5} value={rules.absenceRate} onChange={e => setRules({ absenceRate: Number(e.target.value) })} /><small>%</small></div></label>
+      <label><span>Equipe atual</span><div className="field-with-unit"><input type="number" min={0} max={999} value={rules.currentHeadcount} onChange={e => setRules({ currentHeadcount: Number(e.target.value) })} /><small>pessoas</small></div></label>
       <label><span>Custo por hora</span><div className="field-with-unit"><small>R$</small><input type="number" min={0} step={0.5} value={rules.hourlyCost} onChange={e => setRules({ hourlyCost: Number(e.target.value) })} /></div></label>
       <label><span>Adicional de hora extra</span><div className="field-with-unit"><input type="number" min={1} max={3} step={0.1} value={rules.overtimeMultiplier} onChange={e => setRules({ overtimeMultiplier: Number(e.target.value) })} /><small>×</small></div></label>
     </div>

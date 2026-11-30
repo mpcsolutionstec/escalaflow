@@ -1,0 +1,32 @@
+# EscalaFlow
+
+Aplicação React 19 + TypeScript para planejar escalas de trabalho, estimar cobertura e comparar custos de contratação e horas extras.
+
+## Executar localmente
+
+```powershell
+npm install
+npm run dev
+```
+
+## Supabase
+
+1. Copie `.env.example` para `.env.local` e configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com os dados públicos do projeto.
+2. Aplique `supabase/migrations/20261130000000_create_scenarios.sql` no SQL Editor ou com a CLI Supabase vinculada ao projeto.
+3. Entre pelo botão **Conectar nuvem** para receber um link mágico por e-mail. Cenários sem sessão Supabase permanecem salvos no dispositivo.
+
+A tabela `scenarios` usa RLS por `auth.uid()` para que cada conta leia, crie, edite e remova apenas seus cenários. Nunca use a chave `service_role` no navegador.
+
+## Simulação
+
+- A demanda é configurada em pessoas simultâneas por dia e turno.
+- Os modelos 6×1, 5×2 e 4×3 usam turnos de 8 horas; o modelo 12×36 considera plantões de 12 horas e uma janela semanal simplificada.
+- O dimensionamento usa horas semanais e ajusta headcount pelo absenteísmo configurado. O alocador respeita folgas semanais e evita turnos sobrepostos no mesmo dia.
+- A comparação financeira estima a folha do headcount dimensionado versus a equipe atual com hora extra. Valores não incluem encargos, benefícios, adicional noturno, intervalos, feriados ou regras sindicais.
+- A grade e os cenários são guardados no navegador; com login, cenários também sincronizam na tabela Supabase.
+
+## Compilar
+
+```powershell
+npm run build
+```

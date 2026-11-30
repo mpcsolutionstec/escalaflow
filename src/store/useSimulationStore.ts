@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { simulate } from '../engine/simulate'
-import { saveScenarioRecord } from '../lib/supabase'
+import { deleteScenarioRecord, saveScenarioRecord } from '../lib/supabase'
 import type { DayId, DemandCell, Rules, Shift, SimulationResult, WorkModel } from '../engine/types'
 
 export const days: { id: DayId; label: string }[] = [
@@ -19,15 +19,17 @@ export const presets = {
 }
 type PresetName = keyof typeof presets
 const makeDemand = (values: typeof presets[PresetName]): DemandCell[] => shifts.flatMap(shift => days.map((day, i) => ({ day: day.id, shift: shift.id, people: values[shift.id][i] })))
-const initialRules: Rules = { model: '5x2', weeklyHours: 40, absenceRate: 8, hourlyCost: 18, overtimeMultiplier: 1.5 }
+const initialRules: Rules = { model: '5x2', weeklyHours: 40, absenceRate: 8, currentHeadcount: 12, hourlyCost: 18, overtimeMultiplier: 1.5 }
 const initialDemand = makeDemand(presets.Varejo)
-interface Scenario { id: string; name: string; model: WorkModel; result: SimulationResult; rules: Rules }
+export interface SavedScenario { id: string; name: string; model: WorkModel; result: SimulationResult; rules: Rules }
 interface SimulationStore {
-  demand: DemandCell[]; rules: Rules; result: SimulationResult; activePage: 'dashboard' | 'scenarios'; saved: Scenario[]; cloudNotice: string
+  demand: DemandCell[]; rules: Rules; result: SimulationResult; activePage: 'dashboard' | 'scenarios'; saved: SavedScenario[]; cloudNotice: string
   setDemand: (day: DayId, shift: DemandCell['shift'], people: number) => void
   setRules: (rules: Partial<Rules>) => void; usePreset: (name: PresetName) => void
   setPage: (page: 'dashboard' | 'scenarios') => void; saveScenario: () => void; loadScenario: (id: string) => void
   setCloudNotice: (notice: string) => void
+  mergeSaved: (scenarios: SavedScenario[]) => void
+  deleteScenario: (id: string) => void
 }
 export const useSimulationStore = create<SimulationStore>()(persist((set, get) => ({
   demand: initialDemand, rules: initialRules, result: simulate(initialDemand, initialRules), activePage: 'dashboard', saved: [], cloudNotice: '',
@@ -35,7 +37,9 @@ export const useSimulationStore = create<SimulationStore>()(persist((set, get) =
   setRules: changes => set(state => { const rules = { ...state.rules, ...changes }; return { rules, result: simulate(state.demand, rules) } }),
   usePreset: name => set(state => ({ demand: makeDemand(presets[name]), result: simulate(makeDemand(presets[name]), state.rules) })),
   setPage: activePage => set({ activePage }),
-  saveScenario: () => { const state = get(); const name = `${state.rules.model} · ${new Date().toLocaleDateString('pt-BR')}`; const scenario = { id: crypto.randomUUID(), name, model: state.rules.model, rules: { ...state.rules }, result: structuredClone(state.result) }; set({ saved: [...state.saved, scenario], cloudNotice: 'Cenário salvo neste dispositivo.' }); void saveScenarioRecord(name, scenario.model, scenario.rules, scenario.result).then(() => set({ cloudNotice: 'Cenário sincronizado com o Supabase.' })).catch(() => undefined) },
+  saveScenario: () => { const state = get(); const name = `${state.rules.model} · ${new Date().toLocaleDateString('pt-BR')}`; const scenario = { id: crypto.randomUUID(), name, model: state.rules.model, rules: { ...state.rules }, result: structuredClone(state.result) }; set({ saved: [...state.saved, scenario], cloudNotice: 'Cenário salvo neste dispositivo.' }); void saveScenarioRecord(scenario.id, name, scenario.model, scenario.rules, scenario.result).then(() => set({ cloudNotice: 'Cenário sincronizado com o Supabase.' })).catch(() => set({ cloudNotice: 'Cenário local salvo. Conecte o Supabase para sincronizar.' })) },
   setCloudNotice: cloudNotice => set({ cloudNotice }),
+  mergeSaved: scenarios => set(state => ({ saved: [...scenarios, ...state.saved.filter(local => !scenarios.some(remote => remote.id === local.id))] })),
+  deleteScenario: id => { set(state => ({ saved: state.saved.filter(item => item.id !== id) })); void deleteScenarioRecord(id).then(() => set({ cloudNotice: 'Cenário removido.' })).catch(() => set({ cloudNotice: 'Cenário removido deste dispositivo; não foi possível sincronizar a exclusão.' })) },
   loadScenario: id => { const scenario = get().saved.find(item => item.id === id); if (scenario) set({ rules: scenario.rules, result: simulate(get().demand, scenario.rules) }) },
 }), { name: 'escalaflow-simulation', partialize: state => ({ demand: state.demand, rules: state.rules, result: state.result, saved: state.saved, activePage: state.activePage }) }))

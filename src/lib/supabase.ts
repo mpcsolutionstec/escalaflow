@@ -11,13 +11,29 @@ export async function loadScenarios() {
   return data ?? []
 }
 
-export async function saveScenarioRecord(name: string, model: string, configuration: unknown, results: unknown) {
+export async function saveScenarioRecord(id: string, name: string, model: string, configuration: unknown, results: unknown) {
   if (!supabase) throw new Error('Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para salvar cenários na nuvem.')
   const { data: auth } = await supabase.auth.getUser()
   if (!auth.user) throw new Error('Entre na sua conta para salvar cenários.')
-  const { data, error } = await supabase.from('scenarios').insert({ owner_id: auth.user.id, name, model, configuration, results }).select().single()
+  const { data, error } = await supabase.from('scenarios').insert({ id, owner_id: auth.user.id, name, model, configuration, results }).select().single()
   if (error) throw error
   return data
+}
+
+export async function updateScenarioRecord(id: string, name: string, model: string, configuration: unknown, results: unknown) {
+  if (!supabase) throw new Error('Supabase não configurado.')
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) throw new Error('Entre na sua conta para editar cenários sincronizados.')
+  const { error } = await supabase.from('scenarios').update({ name, model, configuration, results, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteScenarioRecord(id: string) {
+  if (!supabase) return
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) return
+  const { error } = await supabase.from('scenarios').delete().eq('id', id)
+  if (error) throw error
 }
 
 export async function requestMagicLink(email: string) {
