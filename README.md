@@ -12,7 +12,7 @@ npm run dev
 ## Supabase
 
 1. Copie `.env.example` para `.env.local` e configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com os dados públicos do projeto.
-2. Aplique as migrações em ordem: `supabase/migrations/20261130000000_create_scenarios.sql` e `supabase/migrations/20261130010000_create_multitenant_wfm_schema.sql`, no SQL Editor ou com a CLI Supabase vinculada ao projeto.
+2. Aplique as migrações em ordem: `supabase/migrations/20261201185920_create_multitenant_wfm_schema.sql`, `supabase/migrations/20261201190059_restrict_scenario_policies_to_authenticated.sql` e `supabase/migrations/20261201190227_create_personal_scenarios_baseline.sql`, no SQL Editor ou com a CLI Supabase vinculada ao projeto.
 3. Entre pelo botão **Conectar nuvem** para receber um link mágico por e-mail. Cenários sem sessão Supabase permanecem salvos no dispositivo.
 
 A tabela `scenarios` usa RLS por `auth.uid()` para que cada conta leia, crie, edite e remova apenas seus cenários. Nunca use a chave `service_role` no navegador.
