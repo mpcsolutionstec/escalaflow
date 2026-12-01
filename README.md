@@ -13,11 +13,11 @@ npm run dev
 
 1. Copie `.env.example` para `.env.local` e configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com os dados públicos do projeto.
 2. Aplique as migrações em ordem: `supabase/migrations/20261201185920_create_multitenant_wfm_schema.sql`, `supabase/migrations/20261201190059_restrict_scenario_policies_to_authenticated.sql` e `supabase/migrations/20261201190227_create_personal_scenarios_baseline.sql`, no SQL Editor ou com a CLI Supabase vinculada ao projeto.
-3. Entre pelo botão **Conectar nuvem** para receber um link mágico por e-mail. Cenários sem sessão Supabase permanecem salvos no dispositivo.
+3. No Supabase Auth, configure a URL do app como Site URL e Redirect URL. A tela inicial permite entrar com e-mail/senha ou criar conta com nome e identificador da empresa; se a confirmação de e-mail estiver ativada, o link recebido conclui o cadastro e cria a organização com o usuário como owner.
 
 A tabela `scenarios` usa RLS por `auth.uid()` para que cada conta leia, crie, edite e remova apenas seus cenários. Nunca use a chave `service_role` no navegador.
 
-O schema WFM adiciona organizações, membros, setores, colaboradores e `simulation_scenarios`. A função `create_organization_with_owner()` cria uma organização, associa o usuário autenticado como owner e cria um setor inicial de forma atômica. O frontend atual ainda grava cenários pessoais em `scenarios`; o onboarding e a gestão das novas entidades multi-tenant são etapas de integração separadas.
+O schema WFM adiciona organizações, membros, setores, colaboradores e `simulation_scenarios`. A função `create_organization_with_owner()` cria uma organização, associa o usuário autenticado como owner e cria um setor inicial de forma atômica. Cenários pessoais continuam sincronizados por usuário em `scenarios`; a grade de equipe e os dados multi-tenant seguem isolados pelas políticas RLS.
 
 ## Simulação
 
