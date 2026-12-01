@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { User } from '@supabase/supabase-js'
+import type { DemandCell, Rules, SimulationResult, WorkModel } from '../engine/types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -7,6 +8,86 @@ const hasSupabaseConfig = Boolean(url && anonKey && !anonKey.includes('your_supa
 export const supabase = hasSupabaseConfig && url && anonKey ? createClient(url, anonKey) : null
 
 export interface CompanyWorkspace { id: string; name: string; slug: string | null; role: string }
+export interface SectorRecord { id: string; organization_id: string; name: string; description: string | null; default_shifts_json: unknown; created_at: string; updated_at: string }
+export interface EmployeeRecord { id: string; organization_id: string; sector_id: string | null; full_name: string; role_title: string | null; weekly_hours_contract: number; work_days_per_week: number; monthly_salary: number | null; preferred_shift_id: string | null; is_active: boolean; created_at: string; updated_at: string }
+export interface SimulationScenarioRecord { id: string; organization_id: string; sector_id: string; created_by: string | null; name: string; scale_model: WorkModel; is_baseline: boolean; rules_json: Rules; demand_matrix_json: DemandCell[]; result_summary_json: SimulationResult; schedule_grid_json: SimulationResult['assignments']; created_at: string; updated_at: string }
+
+function requireSupabase() {
+  if (!supabase) throw new Error('O acesso ao Supabase ainda não foi configurado neste ambiente.')
+  return supabase
+}
+
+export async function listSectors(organizationId: string) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('sectors').select('*').eq('organization_id', organizationId).order('name')
+  if (error) throw error
+  return (data ?? []) as SectorRecord[]
+}
+
+export async function createSector(input: { organizationId: string; name: string; description: string; shifts: unknown }) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('sectors').insert({ organization_id: input.organizationId, name: input.name.trim(), description: input.description.trim() || null, default_shifts_json: input.shifts }).select().single()
+  if (error) throw error
+  return data as SectorRecord
+}
+
+export async function updateSector(id: string, input: { name: string; description: string; shifts?: unknown }) {
+  const client = requireSupabase()
+  const values = { name: input.name.trim(), description: input.description.trim() || null, ...(input.shifts ? { default_shifts_json: input.shifts } : {}) }
+  const { data, error } = await client.from('sectors').update(values).eq('id', id).select().single()
+  if (error) throw error
+  return data as SectorRecord
+}
+
+export async function deleteSector(id: string) {
+  const client = requireSupabase()
+  const { error } = await client.from('sectors').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function listEmployees(organizationId: string) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('employees').select('*').eq('organization_id', organizationId).order('full_name')
+  if (error) throw error
+  return (data ?? []) as EmployeeRecord[]
+}
+
+export async function saveEmployee(input: Omit<EmployeeRecord, 'id' | 'created_at' | 'updated_at'> & { id?: string }) {
+  const client = requireSupabase()
+  const { id, ...values } = input
+  const request = id ? client.from('employees').update(values).eq('id', id) : client.from('employees').insert(values)
+  const { data, error } = await request.select().single()
+  if (error) throw error
+  return data as EmployeeRecord
+}
+
+export async function deleteEmployee(id: string) {
+  const client = requireSupabase()
+  const { error } = await client.from('employees').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function listOrganizationScenarios(organizationId: string) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('simulation_scenarios').select('*').eq('organization_id', organizationId).order('updated_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as SimulationScenarioRecord[]
+}
+
+export async function saveOrganizationScenario(input: Omit<SimulationScenarioRecord, 'id' | 'created_at' | 'updated_at' | 'created_by'> & { id?: string; created_by: string }) {
+  const client = requireSupabase()
+  const { id, ...values } = input
+  const request = id ? client.from('simulation_scenarios').update(values).eq('id', id) : client.from('simulation_scenarios').insert(values)
+  const { data, error } = await request.select().single()
+  if (error) throw error
+  return data as SimulationScenarioRecord
+}
+
+export async function deleteOrganizationScenario(id: string) {
+  const client = requireSupabase()
+  const { error } = await client.from('simulation_scenarios').delete().eq('id', id)
+  if (error) throw error
+}
 
 export async function signInWithPassword(email: string, password: string) {
   if (!supabase) throw new Error('O acesso ao Supabase ainda não foi configurado neste ambiente.')

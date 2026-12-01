@@ -21,12 +21,14 @@ type PresetName = keyof typeof presets
 const makeDemand = (values: typeof presets[PresetName]): DemandCell[] => shifts.flatMap(shift => days.map((day, i) => ({ day: day.id, shift: shift.id, people: values[shift.id][i] })))
 const initialRules: Rules = { model: '5x2', weeklyHours: 40, absenceRate: 8, currentHeadcount: 12, hourlyCost: 18, overtimeMultiplier: 1.5 }
 const initialDemand = makeDemand(presets.Varejo)
-export interface SavedScenario { id: string; name: string; model: WorkModel; result: SimulationResult; rules: Rules }
+export interface SavedScenario { id: string; name: string; model: WorkModel; result: SimulationResult; rules: Rules; demand?: DemandCell[] }
+export type AppPage = 'dashboard' | 'scenarios' | 'employees' | 'sectors'
 interface SimulationStore {
-  demand: DemandCell[]; rules: Rules; result: SimulationResult; activePage: 'dashboard' | 'scenarios'; saved: SavedScenario[]; cloudNotice: string; ownerUserId: string | null
+  demand: DemandCell[]; rules: Rules; result: SimulationResult; activePage: AppPage; saved: SavedScenario[]; cloudNotice: string; ownerUserId: string | null
   setDemand: (day: DayId, shift: DemandCell['shift'], people: number) => void
+  applySimulation: (demand: DemandCell[], rules: Rules) => void
   setRules: (rules: Partial<Rules>) => void; usePreset: (name: PresetName) => void
-  setPage: (page: 'dashboard' | 'scenarios') => void; saveScenario: () => void; loadScenario: (id: string) => void
+  setPage: (page: AppPage) => void; saveScenario: () => void; loadScenario: (id: string) => void
   setCloudNotice: (notice: string) => void
   mergeSaved: (scenarios: SavedScenario[]) => void
   deleteScenario: (id: string) => void
@@ -36,6 +38,7 @@ interface SimulationStore {
 export const useSimulationStore = create<SimulationStore>()(persist((set, get) => ({
   demand: initialDemand, rules: initialRules, result: simulate(initialDemand, initialRules), activePage: 'dashboard', saved: [], cloudNotice: '', ownerUserId: null,
   setDemand: (day, shift, people) => set(state => { const demand = state.demand.map(cell => cell.day === day && cell.shift === shift ? { ...cell, people: Math.max(0, Math.min(99, people || 0)) } : cell); return { demand, result: simulate(demand, state.rules) } }),
+  applySimulation: (demand, rules) => set({ demand, rules, result: simulate(demand, rules) }),
   setRules: changes => set(state => { const rules = { ...state.rules, ...changes }; return { rules, result: simulate(state.demand, rules) } }),
   usePreset: name => set(state => ({ demand: makeDemand(presets[name]), result: simulate(makeDemand(presets[name]), state.rules) })),
   setPage: activePage => set({ activePage }),
@@ -45,5 +48,5 @@ export const useSimulationStore = create<SimulationStore>()(persist((set, get) =
   deleteScenario: id => { set(state => ({ saved: state.saved.filter(item => item.id !== id) })); void deleteScenarioRecord(id).then(() => set({ cloudNotice: 'Cenário removido.' })).catch(() => set({ cloudNotice: 'Cenário removido deste dispositivo; não foi possível sincronizar a exclusão.' })) },
   setOwnerUserId: ownerUserId => set({ ownerUserId }),
   resetWorkspace: () => set({ demand: initialDemand, rules: initialRules, result: simulate(initialDemand, initialRules), activePage: 'dashboard', saved: [], cloudNotice: '', ownerUserId: null }),
-  loadScenario: id => { const scenario = get().saved.find(item => item.id === id); if (scenario) set({ rules: scenario.rules, result: simulate(get().demand, scenario.rules) }) },
+  loadScenario: id => { const scenario = get().saved.find(item => item.id === id); if (scenario) { const demand = scenario.demand ?? get().demand; set({ demand, rules: scenario.rules, result: simulate(demand, scenario.rules) }) } },
 }), { name: 'escalaflow-simulation', partialize: state => ({ demand: state.demand, rules: state.rules, result: state.result, saved: state.saved, activePage: state.activePage, ownerUserId: state.ownerUserId }) }))
