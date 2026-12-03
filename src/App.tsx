@@ -148,7 +148,7 @@ export default function App() {
     <div className="nav-caption">WORKSPACE</div><nav>
       <button className={`nav-link ${page === 'dashboard' ? 'active' : ''}`} onClick={() => { setPage('dashboard'); setMobileNav(false) }}><LayoutDashboard size={17} /> Visão geral</button>
       <button className={`nav-link ${page === 'scenarios' ? 'active' : ''}`} onClick={() => { setPage('scenarios'); setMobileNav(false) }}><CalendarRange size={17} /> Cenários <span className="nav-pill">4</span></button>
-      <button className="nav-link" onClick={() => { setPage('dashboard'); document.getElementById('schedule')?.scrollIntoView({ behavior: 'smooth' }) }}><UsersRound size={17} /> Equipe</button>
+      <button className={`nav-link ${page === 'employees' ? 'active' : ''}`} onClick={() => { setPage('employees'); setMobileNav(false) }}><UsersRound size={17} /> Equipe</button>
     </nav>
     <nav aria-label="Cadastros"><button className={`nav-link ${page === 'employees' ? 'active' : ''}`} onClick={() => { setPage('employees'); setMobileNav(false) }}><UsersRound size={17} /> Colaboradores</button><button className={`nav-link ${page === 'sectors' ? 'active' : ''}`} onClick={() => { setPage('sectors'); setMobileNav(false) }}><Building2 size={17} /> Setores</button></nav>
     <div className="nav-caption tools-caption">FERRAMENTAS</div><nav><button className="nav-link" onClick={() => setPage('dashboard')}><Settings2 size={17} /> Configurações</button><button className="nav-link" onClick={() => setPage('scenarios')}><CircleHelp size={17} /> Central de ajuda</button></nav>
