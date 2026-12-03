@@ -15,7 +15,15 @@ export function allocateSchedule(demand: DemandCell[], headcount: number, rules:
     const dayIndex = DAYS.indexOf(cell.day)
     const shiftIndex = SHIFTS.indexOf(cell.shift)
     let scheduled = 0
-    for (let person = 0; person < headcount && scheduled < cell.people; person++) {
+    const candidateOrder = Array.from({ length: headcount }, (_, person) => person).sort((left, right) => {
+      const leftDays = availability[left].filter(Boolean).length
+      const rightDays = availability[right].filter(Boolean).length
+      if (leftDays !== rightDays) return leftDays - rightDays
+      const rotation = (dayIndex + shiftIndex) % Math.max(1, headcount)
+      return ((left - rotation + headcount) % headcount) - ((right - rotation + headcount) % headcount)
+    })
+    for (const person of candidateOrder) {
+      if (scheduled >= cell.people) break
       const alreadyWorked = availability[person].filter(Boolean).length
       const hasShiftConflict = availability[person][dayIndex] !== 0
       const weeklyCap = rules.model === '12x36' ? Math.ceil(rules.weeklyHours / shiftLength) : Math.floor(rules.weeklyHours / shiftLength)
