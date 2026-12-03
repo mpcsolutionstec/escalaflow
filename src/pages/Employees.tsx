@@ -6,6 +6,7 @@ import {
   listSectors, saveEmployee, updatePreferredShift,
 } from '../lib/supabase'
 import type { EmployeeRecord, PreferredShiftRecord, SectorRecord } from '../lib/supabase'
+import { useModalNotice } from '../components/ui/ModalNoticeProvider'
 
 interface Props { organizationId: string }
 type EmployeeForm = {
@@ -22,6 +23,7 @@ const money = (value: number | null) => value == null ? '—' : value.toLocaleSt
 const timeLabel = (value: string) => value.slice(0, 5)
 
 export function Employees({ organizationId }: Props) {
+  const { confirm } = useModalNotice()
   const [rows, setRows] = useState<EmployeeRecord[]>([])
   const [sectors, setSectors] = useState<SectorRecord[]>([])
   const [preferredShifts, setPreferredShifts] = useState<PreferredShiftRecord[]>([])
@@ -75,7 +77,8 @@ export function Employees({ organizationId }: Props) {
     finally { setBusy(false) }
   }
   const removeEmployee = async (employee: EmployeeRecord) => {
-    if (!window.confirm(`Excluir ${employee.full_name} da equipe?`)) return
+    const accepted = await confirm({ title: 'Excluir colaborador?', message: `${employee.full_name} será removido da equipe. Esta ação não pode ser desfeita.`, tone: 'danger', confirmLabel: 'Excluir colaborador' })
+    if (!accepted) return
     try { await deleteEmployee(employee.id); setRows(current => current.filter(row => row.id !== employee.id)) }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Não foi possível excluir o colaborador.') }
   }
@@ -96,7 +99,8 @@ export function Employees({ organizationId }: Props) {
     finally { setBusy(false) }
   }
   const removeShift = async (shift: PreferredShiftRecord) => {
-    if (!window.confirm(`Excluir o turno “${shift.name}”? A preferência será removida dos colaboradores que usam este turno.`)) return
+    const accepted = await confirm({ title: `Excluir o turno “${shift.name}”?`, message: 'A preferência será removida dos colaboradores que usam este turno. Esta ação não pode ser desfeita.', tone: 'danger', confirmLabel: 'Excluir turno' })
+    if (!accepted) return
     try { await deletePreferredShift(shift.id); await refresh() }
     catch (caught) { setShiftError(caught instanceof Error ? caught.message : 'Não foi possível excluir o turno.') }
   }

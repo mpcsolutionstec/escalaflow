@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Building2, Clock3, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { createSector, deleteSector, listSectors, updateSector } from '../lib/supabase'
 import type { SectorRecord } from '../lib/supabase'
+import { useModalNotice } from '../components/ui/ModalNoticeProvider'
 
 interface Props { organizationId: string }
 interface ShiftInput { id: string; name: string; startTime: string; endTime: string; durationHours: number }
@@ -14,6 +15,7 @@ function readShifts(value: unknown): ShiftInput[] {
 }
 
 export function Sectors({ organizationId }: Props) {
+  const { confirm } = useModalNotice()
   const [rows, setRows] = useState<SectorRecord[]>([])
   const [form, setForm] = useState({ name: '', description: '' })
   const [shiftForm, setShiftForm] = useState<ShiftInput[]>(defaults)
@@ -36,7 +38,8 @@ export function Sectors({ organizationId }: Props) {
     finally { setBusy(false) }
   }
   const remove = async (sector: SectorRecord) => {
-    if (!window.confirm(`Excluir o setor “${sector.name}”? Colaboradores ficarão sem setor e cenários vinculados a ele também serão removidos.`)) return
+    const accepted = await confirm({ title: `Excluir o setor “${sector.name}”?`, message: 'Colaboradores ficarão sem setor e os cenários vinculados também serão removidos. Esta ação não pode ser desfeita.', tone: 'danger', confirmLabel: 'Excluir setor' })
+    if (!accepted) return
     try { await deleteSector(sector.id); setRows(current => current.filter(row => row.id !== sector.id)) }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Não foi possível excluir o setor.') }
   }

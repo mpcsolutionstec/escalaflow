@@ -7,6 +7,7 @@ import { deleteOrganizationScenario, listOrganizationScenarios, listSectors, sav
 import type { SectorRecord, SimulationScenarioRecord } from '../lib/supabase'
 import { useSimulationStore } from '../store/useSimulationStore'
 import { Button } from '../components/ui/Button'
+import { useModalNotice } from '../components/ui/ModalNoticeProvider'
 
 interface Props { organizationId: string; userId: string }
 const currency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -18,6 +19,7 @@ const modelOptions: { id: WorkModel; name: string; detail: string; hours: number
 ]
 
 export function Scenarios({ organizationId, userId }: Props) {
+  const { confirm } = useModalNotice()
   const demand = useSimulationStore(state => state.demand)
   const rules = useSimulationStore(state => state.rules)
   const current = useSimulationStore(state => state.result)
@@ -60,7 +62,8 @@ export function Scenarios({ organizationId, userId }: Props) {
     finally { setBusy(false) }
   }
   const remove = async (scenario: SimulationScenarioRecord) => {
-    if (!window.confirm(`Excluir o cenário “${scenario.name}”?`)) return
+    const accepted = await confirm({ title: `Excluir o cenário “${scenario.name}”?`, message: 'Este cenário será removido da empresa e não poderá ser recuperado.', tone: 'danger', confirmLabel: 'Excluir cenário' })
+    if (!accepted) return
     try { await deleteOrganizationScenario(scenario.id); setRows(currentRows => currentRows.filter(item => item.id !== scenario.id)) }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Não foi possível excluir o cenário.') }
   }
