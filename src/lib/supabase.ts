@@ -9,12 +9,42 @@ export const supabase = hasSupabaseConfig && url && anonKey ? createClient(url, 
 
 export interface CompanyWorkspace { id: string; name: string; slug: string | null; role: string }
 export interface SectorRecord { id: string; organization_id: string; name: string; description: string | null; default_shifts_json: unknown; created_at: string; updated_at: string }
-export interface EmployeeRecord { id: string; organization_id: string; sector_id: string | null; full_name: string; role_title: string | null; weekly_hours_contract: number; work_days_per_week: number; monthly_salary: number | null; preferred_shift_id: string | null; is_active: boolean; created_at: string; updated_at: string }
+export interface PreferredShiftRecord { id: string; organization_id: string; name: string; start_time: string; end_time: string; duration_hours: number; is_active: boolean; created_at: string; updated_at: string }
+export interface EmployeeRecord { id: string; organization_id: string; sector_id: string | null; full_name: string; role_title: string | null; weekly_hours_contract: number; work_days_per_week: number; monthly_salary: number | null; preferred_shift_id: string | null; preferred_shift_uuid?: string | null; is_active: boolean; created_at: string; updated_at: string }
 export interface SimulationScenarioRecord { id: string; organization_id: string; sector_id: string; created_by: string | null; name: string; scale_model: WorkModel; is_baseline: boolean; rules_json: Rules; demand_matrix_json: DemandCell[]; result_summary_json: SimulationResult; schedule_grid_json: SimulationResult['assignments']; created_at: string; updated_at: string }
 
 function requireSupabase() {
   if (!supabase) throw new Error('O acesso ao Supabase ainda não foi configurado neste ambiente.')
   return supabase
+}
+
+export async function listPreferredShifts(organizationId: string, includeInactive = false) {
+  const client = requireSupabase()
+  let query = client.from('preferred_shifts').select('*').eq('organization_id', organizationId).order('start_time').order('name')
+  if (!includeInactive) query = query.eq('is_active', true)
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as PreferredShiftRecord[]
+}
+
+export async function createPreferredShift(input: { organizationId: string; name: string; startTime: string; endTime: string; durationHours: number }) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('preferred_shifts').insert({ organization_id: input.organizationId, name: input.name.trim(), start_time: input.startTime, end_time: input.endTime, duration_hours: input.durationHours }).select().single()
+  if (error) throw error
+  return data as PreferredShiftRecord
+}
+
+export async function updatePreferredShift(id: string, input: { name: string; startTime: string; endTime: string; durationHours: number; isActive: boolean }) {
+  const client = requireSupabase()
+  const { data, error } = await client.from('preferred_shifts').update({ name: input.name.trim(), start_time: input.startTime, end_time: input.endTime, duration_hours: input.durationHours, is_active: input.isActive }).eq('id', id).select().single()
+  if (error) throw error
+  return data as PreferredShiftRecord
+}
+
+export async function deletePreferredShift(id: string) {
+  const client = requireSupabase()
+  const { error } = await client.from('preferred_shifts').delete().eq('id', id)
+  if (error) throw error
 }
 
 export async function listSectors(organizationId: string) {
